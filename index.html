@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="description" content="ReciclApp Calama - Encuentra puntos de reciclaje cercanos en Calama, Chile. Guía GPS interactiva para plásticos, vidrio, papel y más.">
+    <meta name="keywords" content="reciclaje, Calama, Chile, medio ambiente, puntos limpios, GPS, sostenibilidad">
+    <meta name="author" content="ReciclApp Team">
+    
+    <title>ReciclApp Calama | Puntos de Reciclaje Inteligentes</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!-- Leaflet Routing Machine CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="logo-area">
+            <i class="fas fa-recycle"></i>
+            <h1>ReciclApp</h1>
+            <div class="badge">
+                <i class="fas fa-map-marker-alt"></i> 
+                <span>Calama</span>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <div id="authTrigger">
+                <button class="login-trigger-btn" onclick="openAuthModal()">
+                    <i class="fas fa-user-circle"></i> Iniciar Sesión
+                </button>
+            </div>
+            <div class="user-profile" id="userProfile">
+                <div class="user-info-text">
+                    <span class="user-name" id="displayUsername">Usuario</span>
+                    <div class="user-stats">
+                        <span class="stat-item"><i class="fas fa-star" style="color:#f39c12"></i> <span id="headerPoints">0</span> pts</span>
+                        <span class="stat-item">Nivel <span id="headerLevel">1</span></span>
+                    </div>
+                </div>
+                <div class="avatar" onclick="toggleTab('user')">U</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-tabs">
+                <button class="tab-btn active" onclick="switchSidebarTab('points')" id="tabPointsBtn">
+                    <i class="fas fa-dumpster"></i> Puntos
+                </button>
+                <button class="tab-btn" onclick="switchSidebarTab('user')" id="tabUserBtn">
+                    <i class="fas fa-trophy"></i> Mi Progreso
+                </button>
+            </div>
+
+            <div id="pointsTab" class="tab-content active">
+                <div class="sidebar-header">
+                    <h3><i class="fas fa-trash-alt"></i> Centros de Acopio</h3>
+                    <p>Encuentra el punto más cercano para tus residuos.</p>
+                </div>
+                <div class="points-list" id="pointsList">
+                    <!-- Points will be injected here via JavaScript -->
+                </div>
+            </div>
+
+            <div id="userTab" class="tab-content">
+                <div class="user-panel">
+                    <h3>Mi Panel Ecológico</h3>
+                    <p>Sigue impactando positivamente en Calama.</p>
+                    
+                    <div class="points-header" style="flex-direction: column; margin-top: 20px;">
+                        <div style="display: flex; justify-content: space-between; width: 100%;">
+                            <strong>Nivel <span id="dashLevel">1</span></strong>
+                            <span id="dashXPText">0 / 100 XP</span>
+                        </div>
+                        <div class="xp-bar-container" style="width: 100%;">
+                            <div class="xp-bar-fill" id="dashXPBar"></div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-val" id="statTotalPoints">0</span>
+                            <span class="stat-label">Puntos Totales</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-val" id="statRecycles">0</span>
+                            <span class="stat-label">Reciclajes</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 30px;">
+                        <h4>Logros Recientes</h4>
+                        <div id="activitiesList" style="margin-top: 15px; font-size: 0.85rem; color: #666;">
+                            <p>Aún no has reciclado. ¡Empieza hoy!</p>
+                        </div>
+                    </div>
+
+                    <button class="btn-guide" style="margin-top: 40px; background: #e74c3c;" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <section class="map-container">
+            <div id="map"></div>
+            
+            <div class="controls-overlay">
+                <button class="gps-btn" id="gpsLocateBtn" aria-label="Mi ubicación">
+                    <i class="fas fa-location-arrow"></i>
+                    <span>Mi Ubicación</span>
+                </button>
+                
+                <div class="info-panel" id="infoPanel">
+                    <i class="fas fa-compass"></i>
+                    <span id="statusMsg">Inicia sesión para ganar puntos</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Auth Modal -->
+    <div class="auth-overlay" id="authOverlay">
+        <div class="auth-modal">
+            <div id="loginForm">
+                <h2>Bienvenido</h2>
+                <p>Ingresa para guardar tu progreso ecológico.</p>
+                <div class="form-group">
+                    <label>Nombre de Usuario</label>
+                    <input type="text" id="loginUser" placeholder="Tu nombre">
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="loginPass" placeholder="••••••••">
+                </div>
+                <button class="auth-btn" onclick="handleLogin()">Entrar</button>
+                <div class="auth-toggle">
+                    ¿No tienes cuenta? <a onclick="toggleAuth('signup')">Regístrate</a>
+                </div>
+            </div>
+
+            <div id="signupForm" style="display: none;">
+                <h2>Crear Cuenta</h2>
+                <p>Únete a la comunidad verde de Calama.</p>
+                <div class="form-group">
+                    <label>Nombre Completo</label>
+                    <input type="text" id="signupUser" placeholder="Ej: Juan Pérez">
+                </div>
+                <div class="form-group">
+                    <label>Correo Electrónico</label>
+                    <input type="email" id="signupEmail" placeholder="juan@ejemplo.com">
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="signupPass" placeholder="••••••••">
+                </div>
+                <button class="auth-btn" onclick="handleSignup()">Registrarme</button>
+                <div class="auth-toggle">
+                    ¿Ya tienes cuenta? <a onclick="toggleAuth('login')">Inicia Sesión</a>
+                </div>
+            </div>
+            <button onclick="closeAuthModal()" style="position: absolute; top: 20px; right: 20px; background: none; border: none; cursor: pointer; color: #999; font-size: 1.2rem;">&times;</button>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Leaflet Routing Machine JS -->
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <!-- App logic -->
+    <script src="script.js"></script>
+</body>
+</html>
